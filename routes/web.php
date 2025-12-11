@@ -6,6 +6,7 @@ use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ProduccionController;
+use App\Http\Controllers\VentaController;
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -18,14 +19,17 @@ Auth::routes();
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+
     Route::resource('categorias', CategoriaController::class);
     Route::resource('productos', ProductoController::class);
     Route::resource('proveedores', ProveedorController::class);
-    Route::resource('proveedores', ProveedorController::class);
-Route::resource('producciones', ProduccionController::class);
-    
-    // Ruta adicional para finalizar producción
-    Route::post('producciones/{produccion}/finalizar', [ProduccionController::class, 'finalizar'])
-        ->name('producciones.finalizar');
+    Route::resource('ventas', VentaController::class);
 
+   Route::patch('producciones/{produccion}/finalizar', [ProduccionController::class, 'finalizar'])
+    ->name('producciones.finalizar');
+
+    // REDIRECCIÓN OBLIGADA
+    Route::redirect('/produccions', '/producciones');
+
+    Route::resource('producciones', ProduccionController::class);
 });

@@ -1,0 +1,91 @@
+/* Tema personalizado */
+:root {
+    --primary-color: #FF6B6B;
+    --secondary-color: #4ECDC4;
+    --accent-color: #FFE66D;
+    --dark-color: #2C3E50;
+}
+
+/* Sidebar personalizado */
+.main-sidebar {
+    background: linear-gradient(180deg, var(--dark-color) 0%, #34495e 100%);
+}
+
+.nav-sidebar .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    transform: translateX(5px);
+    transition: all 0.3s ease;
+}
+
+/* Cards con sombras y hover effects */
+.card {
+    border-radius: 15px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+}
+
+/* Botones modernos */
+.btn {
+    border-radius: 25px;
+    padding: 10px 25px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-color) 0%, #ee5a52 100%);
+    border: none;
+}
+
+.btn-primary:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+}
+
+/* Tablas modernas */
+.table thead th {
+    background: linear-gradient(135deg, var(--secondary-color) 0%, #45b7af 100%);
+    color: white;
+    border: none;
+}
+
+.table tbody tr {
+    transition: background-color 0.3s ease;
+}
+
+.table tbody tr:hover {
+    background-color: rgba(78, 205, 196, 0.1);
+}
+
+/* Animaciones */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.content-wrapper {
+    animation: fadeInUp 0.5s ease;
+}
+/* Mejoras visuales adicionales */
+.small-box .icon {
+    font-size: 70px;
+}
+
+.card-header {
+    font-weight: bold;
+}
+
+.badge {
+    font-size: 0.9rem;
+}

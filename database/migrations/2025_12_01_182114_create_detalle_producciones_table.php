@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('detalle_produccions', function (Blueprint $table) {
+        Schema::create('detalle_producciones', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('produccion_id')->constrained('produccions')->onDelete('cascade');
+            $table->foreignId('produccion_id')->constrained('producciones')->onDelete('cascade');
             $table->foreignId('producto_id')->constrained('productos');
             $table->decimal('cantidad', 10, 2);
             $table->enum('tipo', ['insumo', 'resultado'])->comment('insumo = materia prima usada, resultado = producto terminado');
@@ -20,6 +20,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('detalle_produccions');
+        Schema::dropIfExists('detalle_producciones');
     }
 };

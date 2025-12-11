@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('produccions', function (Blueprint $table) {
+        Schema::create('producciones', function (Blueprint $table) {
             $table->id();
             $table->string('codigo', 50)->unique();
             $table->date('fecha_produccion');
@@ -23,6 +23,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('produccions');
+        Schema::dropIfExists('producciones');
     }
 };

@@ -14,7 +14,7 @@ return [
     |
     */
 
-    'title' => 'AdminLTE 3',
+    'title' => 'MOLINO LOS SAUCES',
     'title_prefix' => '',
     'title_postfix' => '',
 
@@ -63,12 +63,9 @@ return [
     |
     */
 
-    'logo' => '<b>Admin</b>LTE',
-    'logo_img' => 'vendor/adminlte/dist/img/AdminLTELogo.png',
-    'logo_img_class' => 'brand-image img-circle elevation-3',
-    'logo_img_xl' => null,
-    'logo_img_xl_class' => 'brand-image-xs',
-    'logo_img_alt' => 'Admin Logo',
+    'logo' => 'MOLINO LOS SAUCES',
+
+   
 
     /*
     |--------------------------------------------------------------------------
@@ -298,31 +295,43 @@ return [
     |
     */
 
-    'menu' => [
-        // Navbar items:
-       [
-    'text' => 'Categorías',
-    'url'  => 'categorias',
-    'icon' => 'fas fa-tags',
-],
-[
+'menu' => [
+    [
+        'text' => 'Dashboard',
+        'route' => 'home',
+        'icon' => 'fas fa-tachometer-alt',
+    ],
+    ['header' => 'GESTIÓN DE PRODUCTOS'],
+    [
+        'text' => 'Categorías',
+        'url'  => 'categorias',
+        'icon' => 'fas fa-tags',
+    ],
+    [
         'text' => 'Productos',
         'url'  => 'productos',
         'icon' => 'fas fa-box',
         'active' => ['productos*'],
     ],
+    ['header' => 'GESTIÓN COMERCIAL'],
     [
-       'text' => 'Proveedores',
-       'route'  => 'proveedores.index', // Debe coincidir con el nombre de ruta
-       'icon' => 'fas fa-fw fa-truck', // Un icono de camión o similar queda bien
+        'text' => 'Ventas',
+        'route' => 'ventas.index',
+        'icon' => 'fas fa-shopping-cart',
+        'active' => ['ventas*'],
     ],
     [
-    'text' => 'Producción',
-    'url'  => 'producciones',
-    'icon' => 'fas fa-industry',
-    ]
-
+        'text' => 'Proveedores',
+        'route' => 'proveedores.index',
+        'icon' => 'fas fa-truck',
     ],
+    ['header' => 'PRODUCCIÓNES'],
+    [
+        'text' => 'Producciones',
+        'url'  => 'producciones',
+        'icon' => 'fas fa-industry',
+    ],
+],
 
     /*
     |--------------------------------------------------------------------------

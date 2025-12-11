@@ -20,12 +20,10 @@ class ProduccionController extends Controller
     {
         $query = Produccion::with(['user', 'detalles']);
 
-        // Filtro por estado
         if ($request->has('estado') && $request->estado != '') {
             $query->where('estado', $request->estado);
         }
 
-        // Filtro por fecha
         if ($request->has('fecha_inicio') && $request->fecha_inicio != '') {
             $query->whereDate('fecha_produccion', '>=', $request->fecha_inicio);
         }
@@ -34,7 +32,6 @@ class ProduccionController extends Controller
             $query->whereDate('fecha_produccion', '<=', $request->fecha_fin);
         }
 
-        // Búsqueda por código o lote
         if ($request->has('buscar')) {
             $buscar = $request->buscar;
             $query->where(function($q) use ($buscar) {
@@ -50,35 +47,53 @@ class ProduccionController extends Controller
 
     public function create()
     {
-        $codigo = Produccion::generarCodigo();
-        $productos = Producto::where('estado', 1)->get();
-        
-        return view('producciones.create', compact('codigo', 'productos'));
+
+        $materiasPrimas = Producto::where('estado', true)
+            ->whereHas('categoria', function ($q) {
+                $q->where('nombre', 'Materia Prima');
+            })
+            ->get();
+
+        $productosTerminados = Producto::where('estado', true)
+            ->whereHas('categoria', function ($q) {
+                $q->where('nombre', 'Producto Terminado');
+            })
+            ->get();
+
+        $ultimaProduccion = Produccion::whereDate('created_at', today())->count();
+        $codigo = 'PROD-' . date('Ymd') . '-' . str_pad($ultimaProduccion + 1, 4, '0', STR_PAD_LEFT);
+
+        return view('producciones.create', compact(
+            'materiasPrimas',
+            'productosTerminados',
+            'codigo'
+        ));
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'codigo' => 'required|string|max:50|unique:produccions',
+            'codigo' => 'required|string|max:50|unique:producciones',
             'fecha_produccion' => 'required|date',
             'lote' => 'nullable|string|max:50',
             'observaciones' => 'nullable|string',
-            
-            // Materias primas
-            'materias_primas' => 'required|array|min:1',
-            'materias_primas.*.producto_id' => 'required|exists:productos,id',
-            'materias_primas.*.cantidad' => 'required|numeric|min:0.01',
-            
-            // Productos terminados
-            'productos_terminados' => 'required|array|min:1',
-            'productos_terminados.*.producto_id' => 'required|exists:productos,id',
-            'productos_terminados.*.cantidad' => 'required|numeric|min:0.01',
+
+            'materias_primas' => 'nullable|array',
+            'materias_primas.*.producto_id' => 'required_with:materias_primas|exists:productos,id',
+            'materias_primas.*.cantidad' => 'required_with:materias_primas|numeric|min:0.01',
+
+            'productos_terminados' => 'nullable|array',
+            'productos_terminados.*.producto_id' => 'required_with:productos_terminados|exists:productos,id',
+            'productos_terminados.*.cantidad' => 'required_with:productos_terminados|numeric|min:0.01',
         ]);
+
+        if (empty($request->materias_primas) && empty($request->productos_terminados)) {
+            return back()->withInput()->withErrors(['error' => 'Debe agregar al menos una materia prima o un producto terminado.']);
+        }
 
         DB::beginTransaction();
 
         try {
-            // Crear la producción
             $produccion = Produccion::create([
                 'codigo' => $request->codigo,
                 'fecha_produccion' => $request->fecha_produccion,
@@ -91,52 +106,50 @@ class ProduccionController extends Controller
 
             $costoTotal = 0;
 
-            // Procesar materias primas (descontar del stock)
-            foreach ($request->materias_primas as $item) {
-                $producto = Producto::findOrFail($item['producto_id']);
-                
-                // Verificar stock disponible
-                if ($producto->stock < $item['cantidad']) {
-                    throw new \Exception("Stock insuficiente del producto: {$producto->nombre}");
+            if (!empty($request->materias_primas)) {
+                foreach ($request->materias_primas as $item) {
+
+                    $producto = Producto::findOrFail($item['producto_id']);
+
+                    if ($producto->stock < $item['cantidad']) {
+                        throw new \Exception("Stock insuficiente del producto: {$producto->nombre}");
+                    }
+
+                    $costoUnitario = $producto->precio_compra ?? 0;
+                    $costoTotalItem = $costoUnitario * $item['cantidad'];
+                    $costoTotal += $costoTotalItem;
+
+                    DetalleProduccion::create([
+                        'produccion_id' => $produccion->id,
+                        'producto_id' => $producto->id,
+                        'tipo' => 'materia_prima',
+                        'cantidad' => $item['cantidad'],
+                        'costo_unitario' => $costoUnitario,
+                        'costo_total' => $costoTotalItem
+                    ]);
+
+                    $producto->decrement('stock', $item['cantidad']);
                 }
-
-                $costoUnitario = $producto->precio_compra;
-                $costoTotalItem = $costoUnitario * $item['cantidad'];
-                $costoTotal += $costoTotalItem;
-
-                // Registrar detalle
-                DetalleProduccion::create([
-                    'produccion_id' => $produccion->id,
-                    'producto_id' => $producto->id,
-                    'tipo' => 'materia_prima',
-                    'cantidad' => $item['cantidad'],
-                    'costo_unitario' => $costoUnitario,
-                    'costo_total' => $costoTotalItem
-                ]);
-
-                // Descontar del stock
-                $producto->decrement('stock', $item['cantidad']);
             }
 
-            // Procesar productos terminados (incrementar el stock)
-            foreach ($request->productos_terminados as $item) {
-                $producto = Producto::findOrFail($item['producto_id']);
+            if (!empty($request->productos_terminados)) {
+                foreach ($request->productos_terminados as $item) {
 
-                // Registrar detalle
-                DetalleProduccion::create([
-                    'produccion_id' => $produccion->id,
-                    'producto_id' => $producto->id,
-                    'tipo' => 'producto_terminado',
-                    'cantidad' => $item['cantidad'],
-                    'costo_unitario' => 0,
-                    'costo_total' => 0
-                ]);
+                    $producto = Producto::findOrFail($item['producto_id']);
 
-                // Incrementar el stock
-                $producto->increment('stock', $item['cantidad']);
+                    DetalleProduccion::create([
+                        'produccion_id' => $produccion->id,
+                        'producto_id' => $producto->id,
+                        'tipo' => 'producto_terminado',
+                        'cantidad' => $item['cantidad'],
+                        'costo_unitario' => 0,
+                        'costo_total' => 0
+                    ]);
+
+                    $producto->increment('stock', $item['cantidad']);
+                }
             }
 
-            // Actualizar costo total de la producción
             $produccion->update(['costo_total' => $costoTotal]);
 
             DB::commit();
@@ -162,8 +175,21 @@ class ProduccionController extends Controller
             return back()->with('error', 'No se puede editar una producción finalizada.');
         }
 
-        $productos = Producto::where('estado', 1)->get();
-        return view('producciones.edit', compact('produccion', 'productos'));
+        $materiasPrimas = Producto::where('estado', true)
+            ->whereHas('categoria', function ($q) {
+                $q->where('nombre', 'Materia Prima');
+            })
+            ->get();
+
+        $productosTerminados = Producto::where('estado', true)
+            ->whereHas('categoria', function ($q) {
+                $q->where('nombre', 'Producto Terminado');
+            })
+            ->get();
+
+        $produccion->load('detalles.producto');
+
+        return view('producciones.edit', compact('produccion', 'materiasPrimas', 'productosTerminados'));
     }
 
     public function update(Request $request, Produccion $produccion)
@@ -194,13 +220,16 @@ class ProduccionController extends Controller
         DB::beginTransaction();
 
         try {
-            // Revertir los cambios en el stock
-            foreach ($produccion->materiasPrimas as $detalle) {
-                $detalle->producto->increment('stock', $detalle->cantidad);
-            }
 
-            foreach ($produccion->productosTerminados as $detalle) {
-                $detalle->producto->decrement('stock', $detalle->cantidad);
+            foreach ($produccion->detalles as $detalle) {
+
+                if ($detalle->tipo == 'materia_prima') {
+                    $detalle->producto->increment('stock', $detalle->cantidad);
+                }
+
+                if ($detalle->tipo == 'producto_terminado') {
+                    $detalle->producto->decrement('stock', $detalle->cantidad);
+                }
             }
 
             $produccion->delete();
@@ -216,7 +245,6 @@ class ProduccionController extends Controller
         }
     }
 
-    // Finalizar producción
     public function finalizar(Produccion $produccion)
     {
         if ($produccion->estado == 'finalizado') {
